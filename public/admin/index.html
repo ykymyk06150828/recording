@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>管理者用 録画動画管理</title>
+  <!-- Google Fonts Outfit -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Noto+Sans+JP:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="app-container">
+    <!-- ヘッダー -->
+    <header class="app-header">
+      <div class="logo">
+        <span class="logo-icon">📊</span>
+        <h1>管理者　ダッシュボード</h1>
+      </div>
+      <div>
+        <a href="/" class="btn btn-secondary btn-sm">ユーザー画面へ</a>
+      </div>
+    </header>
+
+    <main class="main-content" style="align-items: stretch;">
+      <div class="admin-container">
+        <!-- 左カラム: 社員番号リスト -->
+        <aside class="admin-sidebar">
+          <div class="sidebar-header">
+            <h2>社員別動画リスト</h2>
+            <div class="storage-container">
+              <span class="storage-icon">💾</span>
+              <span id="storage-text" class="storage-text">ストレージ: 取得中...</span>
+              <div class="storage-progress-bar">
+                <div id="storage-progress" class="storage-progress" style="width: 0%"></div>
+              </div>
+            </div>
+            
+            <div class="search-panel">
+              <div class="search-row">
+                <input type="text" id="search-emp-id" placeholder="社員番号..." class="search-input-small" autocomplete="off">
+                <input type="text" id="search-name" placeholder="氏名・ふりがな..." class="search-input-small" autocomplete="off">
+              </div>
+              <div class="search-row">
+                <select id="search-dept" class="search-select">
+                  <option value="">すべての職種</option>
+                  <option value="CL">CL</option>
+                  <option value="FR">FR</option>
+                  <option value="Java">Java</option>
+                  <option value="ML">ML</option>
+                  <option value="QA">QA</option>
+                </select>
+                <select id="search-join-month" class="search-select">
+                  <option value="">すべての入社時期</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="bulk-delete-container" class="bulk-delete-container">
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <input type="checkbox" id="select-all-checkbox" class="video-select-checkbox" title="すべて選択/解除">
+                <span id="selected-count">選択中: 0件</span>
+              </div>
+              <button id="bulk-delete-btn" class="btn btn-danger btn-sm" disabled>一括削除</button>
+            </div>
+          </div>
+          <div id="loading-indicator" class="upload-status" style="border: none; background: transparent; padding: 10px 20px;">
+            <div class="spinner"></div>
+            <span>読み込み中...</span>
+          </div>
+          <div id="no-data-msg" class="subtitle hidden" style="text-align: left; padding: 20px 20px;">
+            アップロードされた動画はまだありません。
+          </div>
+          <div id="employee-list-container" class="sidebar-scroll-area">
+            <!-- 動的にアコーディオンが追加されます -->
+          </div>
+        </aside>
+
+        <!-- 右カラム: ビデオプレーヤー -->
+        <section class="admin-main">
+          <div id="player-placeholder" class="player-placeholder">
+            <span class="player-placeholder-icon">📺</span>
+            <p>左側のリストから動画を選択して再生してください</p>
+          </div>
+
+          <div id="player-card" class="player-card hidden">
+            <div class="player-header">
+              <h3 id="current-title">社員番号: -</h3>
+              <div class="player-meta-row">
+                <span id="current-meta" class="player-meta">ファイル名: -</span>
+                <span id="current-duration" class="player-duration">長さ: -</span>
+              </div>
+            </div>
+            
+            <div class="video-wrapper">
+              <video id="main-player" controls autoplay playsinline></video>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="app-footer">
+      <p>&copy; 2026 Video Recording App (Admin). All rights reserved.</p>
+    </footer>
+  </div>
+
+  <script src="/js/admin.js"></script>
+</body>
+</html>

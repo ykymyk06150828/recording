@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>録画・録音システム</title>
+  <!-- Google Fonts Outfit -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Noto+Sans+JP:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="app-container">
+    <!-- ヘッダー -->
+    <header class="app-header">
+      <div class="logo">
+        <span class="logo-icon">📹</span>
+        <h1>RECORDER</h1>
+      </div>
+      <div id="user-info" class="user-info hidden">
+        <span>社員番号: <strong id="display-emp-id"></strong></span>
+        <button id="logout-btn" class="btn btn-secondary btn-sm">ログアウト</button>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- 1. ログイン画面 -->
+      <section id="login-section" class="card login-card">
+        <h2>社員ログイン</h2>
+        <p class="subtitle">1〜9999の社員番号を入力してください。</p>
+        
+        <form id="login-form">
+          <div class="form-group">
+            <label for="employee-id">社員番号</label>
+            <input 
+              type="number" 
+              id="employee-id" 
+              placeholder="例: 1234" 
+              min="1" 
+              max="9999" 
+              required
+              autocomplete="off"
+            >
+            <span id="login-error" class="error-text hidden">1から9999の間の数字を入力してください。</span>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">ログイン</button>
+        </form>
+      </section>
+
+      <!-- 2. 録画画面（初期状態は非表示） -->
+      <section id="recording-section" class="card recording-card hidden">
+        <div class="status-container">
+          <div id="status-badge" class="badge badge-warning">準備中...</div>
+          <div id="recording-indicator" class="recording-indicator hidden">
+            <span class="pulse-dot"></span>
+            REC <span id="recording-timer" class="recording-timer">00:00</span>
+          </div>
+        </div>
+
+        <div class="video-container">
+          <!-- カメラプレビュー -->
+          <video id="preview" autoplay muted playsinline></video>
+          <div id="camera-placeholder" class="camera-placeholder">
+            <div class="placeholder-icon">📷</div>
+            <p>カメラとマイクのアクセスを許可してください</p>
+            <button id="permission-btn" class="btn btn-primary">許可をリクエスト</button>
+          </div>
+        </div>
+
+        <div class="controls">
+          <button id="start-btn" class="btn btn-success" disabled>
+            <span class="btn-icon">⏺️</span> 録画開始
+          </button>
+          <button id="stop-btn" class="btn btn-danger" disabled>
+            <span class="btn-icon">⏹️</span> 録画終了
+          </button>
+        </div>
+
+        <!-- 進捗・通知エリア -->
+        <div id="upload-status" class="upload-status hidden">
+          <div class="spinner"></div>
+          <span id="status-text">動画をアップロードしています...</span>
+        </div>
+
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <p>&copy; 2026 Video Recording App. All rights reserved.</p>
+    </footer>
+  </div>
+
+  <!-- 共有リンク表示・アップロード進捗用モーダル -->
+  <div id="share-modal-overlay" class="modal-overlay hidden">
+    <div class="share-link-area">
+      <button id="close-modal-btn" class="modal-close-btn" title="閉じる">&times;</button>
+      
+      <!-- モーダル内ローディング表示 -->
+      <div id="modal-loading-content" class="modal-loading-content">
+        <div class="spinner" style="margin: 0 auto 16px; width: 40px; height: 40px; border-width: 3px;"></div>
+        <p class="modal-loading-text" style="text-align: center; font-weight: 600; color: #1e293b;">動画を保存しています...</p>
+      </div>
+
+      <!-- モーダル内成功コンテンツ -->
+      <div id="modal-success-content" class="modal-success-content hidden">
+        <p class="share-instruction">カオナビのアピールレポートに以下のリンクを張り付ける</p>
+        <div class="share-link-copy-row">
+          <a id="share-link-url" href="#" target="_blank" class="share-link-url"></a>
+          <button id="copy-link-btn" class="btn btn-secondary btn-sm">コピー</button>
+        </div>
+      </div>
+
+      <!-- モーダル内エラーコンテンツ -->
+      <div id="modal-error-content" class="modal-error-content hidden" style="text-align: center; color: var(--color-danger); padding: 10px 0;">
+        <div style="font-size: 40px; margin-bottom: 12px;">⚠️</div>
+        <p id="modal-error-text" style="font-weight: 600; margin-bottom: 16px;">動画の保存に失敗しました</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/user.js"></script>
+</body>
+</html>

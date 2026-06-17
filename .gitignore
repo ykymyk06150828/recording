@@ -1,0 +1,15 @@
+# 依存ライブラリ
+node_modules/
+npm-debug.log*
+
+# アップロードされた動画ファイル (ローカル環境で保存された実データを除外)
+public/uploads/*
+!public/uploads/.gitkeep
+
+# ログファイル
+logs
+*.log
+
+# OS環境ファイル
+.DS_Store
+Thumbs.db
