@@ -9,6 +9,8 @@ services:
     volumes:
       # アップロードされた動画ファイルを永続化するため、ホストの ./public/uploads をマウント
       - ./public/uploads:/usr/src/app/public/uploads
+      # 社員データベースの変更を永続化するため、ホストの ./employees.json をマウント
+      - ./employees.json:/usr/src/app/employees.json
     environment:
       - NODE_ENV=production
       - PORT=3000

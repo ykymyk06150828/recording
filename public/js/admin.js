@@ -55,6 +55,7 @@ const currentMeta = document.getElementById('current-meta');
 
 // Global databases
 let employeesData = {};
+let parsedEmployees = [];
 
 // 初期表示処理
 document.addEventListener('DOMContentLoaded', async () => {
@@ -76,6 +77,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // 6. 一括削除リスナーの設定
   setupBulkDeleteListeners();
+
+  // 7. 社員追加モーダルのイベントリスナー設定
+  setupImportModalListeners();
 });
 
 // 社員データベースの取得
@@ -593,3 +597,275 @@ function selectVideo(empId, filename, element) {
 }
 
 // 検索機能のイベントリスナーは setupSearchListeners に統合されました
+
+// 社員情報追加（CSVインポート）関連のリスナー設定
+function setupImportModalListeners() {
+  const openBtn = document.getElementById('open-import-modal-btn');
+  const closeBtn = document.getElementById('close-import-modal-btn');
+  const cancelBtn = document.getElementById('cancel-import-btn');
+  const modal = document.getElementById('import-modal-overlay');
+  const dropZone = document.getElementById('drop-zone');
+  const fileInput = document.getElementById('csv-file-input');
+  const executeBtn = document.getElementById('execute-import-btn');
+
+  if (!openBtn || !modal) return;
+
+  // モーダル表示・非表示
+  openBtn.addEventListener('click', showImportModal);
+  closeBtn.addEventListener('click', hideImportModal);
+  cancelBtn.addEventListener('click', hideImportModal);
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) hideImportModal();
+  });
+
+  // ドラッグ＆ドロップイベント
+  dropZone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    dropZone.classList.add('dragover');
+  });
+
+  dropZone.addEventListener('dragleave', () => {
+    dropZone.classList.remove('dragover');
+  });
+
+  dropZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropZone.classList.remove('dragover');
+    if (e.dataTransfer.files.length > 0) {
+      handleCsvFile(e.dataTransfer.files[0]);
+    }
+  });
+
+  // クリックしてファイル選択
+  dropZone.addEventListener('click', () => {
+    fileInput.click();
+  });
+
+  fileInput.addEventListener('change', () => {
+    if (fileInput.files.length > 0) {
+      handleCsvFile(fileInput.files[0]);
+    }
+  });
+
+  // インポート実行
+  executeBtn.addEventListener('click', async () => {
+    if (parsedEmployees.length === 0) return;
+    try {
+      executeBtn.disabled = true;
+      executeBtn.textContent = 'インポート中...';
+
+      const response = await fetch('/api/employees/import', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ employees: parsedEmployees })
+      });
+
+      if (!response.ok) {
+        const errData = await response.json();
+        throw new Error(errData.error || 'インポートに失敗しました。');
+      }
+
+      const result = await response.json();
+      alert(`社員情報のインポートが完了しました。（追加/更新: ${result.count} 名）`);
+
+      // データの再取得と描画
+      await fetchEmployees();
+      fetchVideos();
+
+      hideImportModal();
+    } catch (err) {
+      console.error('Import execute error:', err);
+      alert(err.message);
+    } finally {
+      executeBtn.disabled = false;
+      executeBtn.textContent = '追加を実行する';
+    }
+  });
+}
+
+// モーダル初期化と表示
+function showImportModal() {
+  const modal = document.getElementById('import-modal-overlay');
+  const fileInput = document.getElementById('csv-file-input');
+  const preview = document.getElementById('import-preview-container');
+  const tableBody = document.getElementById('preview-table-body');
+  const errorList = document.getElementById('import-error-list');
+  const executeBtn = document.getElementById('execute-import-btn');
+
+  parsedEmployees = [];
+  if (fileInput) fileInput.value = '';
+  if (tableBody) tableBody.innerHTML = '';
+  if (errorList) {
+    errorList.innerHTML = '';
+    errorList.classList.add('hidden');
+  }
+  if (preview) preview.classList.add('hidden');
+  if (executeBtn) executeBtn.disabled = true;
+
+  modal.classList.remove('hidden');
+}
+
+// モーダル非表示
+function hideImportModal() {
+  const modal = document.getElementById('import-modal-overlay');
+  modal.classList.add('hidden');
+}
+
+// ファイル読み込み処理
+function handleCsvFile(file) {
+  if (!file.name.endsWith('.csv')) {
+    alert('CSVファイル（.csv）を選択してください。');
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const text = e.target.result;
+    const { results, errors } = parseCSV(text);
+    showImportPreview(results, errors);
+  };
+  reader.readAsText(file, 'utf-8');
+}
+
+// CSVパースおよびバリデーション
+function parseCSV(text) {
+  // UTF-8 BOMの除去
+  if (text.startsWith('\ufeff')) {
+    text = text.substring(1);
+  }
+  const lines = text.split(/\r?\n/);
+  const results = [];
+  const errors = [];
+  const seenEmpIds = new Set();
+
+  lines.forEach((line, index) => {
+    const lineNum = index + 1;
+    if (!line.trim()) return; // 空行スキップ
+
+    // シンプルなカンマ分割（ダブルクォーテーションを考慮）
+    const fields = [];
+    let current = '';
+    let inQuotes = false;
+    for (let i = 0; i < line.length; i++) {
+      const char = line[i];
+      if (char === '"') {
+        inQuotes = !inQuotes;
+      } else if (char === ',' && !inQuotes) {
+        fields.push(current.trim());
+        current = '';
+      } else {
+        current += char;
+      }
+    }
+    fields.push(current.trim());
+
+    const cleanFields = fields.map(f => f.replace(/^"|"$/g, '').trim());
+
+    // ヘッダー判定（1行目）
+    if (index === 0) {
+      const headers = ['社員番号', '氏名', 'ふりがな', '職種', '入社時期'];
+      const isHeader = headers.some(h => cleanFields.includes(h));
+      if (isHeader) {
+        return; // ヘッダー行はデータとして処理せずスキップ
+      }
+    }
+
+    if (cleanFields.length < 5) {
+      errors.push(`行 ${lineNum}: カラム数が不足しています（5カラム必要です）`);
+      return;
+    }
+
+    const [empId, name, furigana, dept, joinMonth] = cleanFields;
+
+    // バリデーション
+    const empIdNum = parseInt(empId, 10);
+    if (isNaN(empIdNum) || empIdNum < 1 || empIdNum > 9999) {
+      errors.push(`行 ${lineNum}: 社員番号は1〜9999の数値である必要があります (${empId})`);
+      return;
+    }
+
+    const empIdStr = String(empIdNum);
+    if (seenEmpIds.has(empIdStr)) {
+      errors.push(`行 ${lineNum}: 重複した社員番号です (${empIdStr})`);
+      return;
+    }
+    seenEmpIds.add(empIdStr);
+
+    if (!name) {
+      errors.push(`行 ${lineNum}: 氏名が空です`);
+      return;
+    }
+
+    const validDepts = ['CL', 'FR', 'Java', 'ML', 'QA'];
+    if (!validDepts.includes(dept)) {
+      errors.push(`行 ${lineNum}: 職種は ${validDepts.join('/')} のいずれかである必要があります (${dept})`);
+      return;
+    }
+
+    if (!joinMonth || !/^\d{6}$/.test(joinMonth)) {
+      errors.push(`行 ${lineNum}: 入社時期は6桁の数字（例: 202604）である必要があります (${joinMonth})`);
+      return;
+    }
+
+    results.push({
+      employeeId: empIdStr,
+      name,
+      furigana,
+      dept,
+      joinMonth
+    });
+  });
+
+  return { results, errors };
+}
+
+// インポート確認プレビュー表示
+function showImportPreview(results, errors) {
+  const container = document.getElementById('import-preview-container');
+  const tableBody = document.getElementById('preview-table-body');
+  const errorList = document.getElementById('import-error-list');
+  const executeBtn = document.getElementById('execute-import-btn');
+
+  if (!container || !tableBody || !errorList || !executeBtn) return;
+
+  tableBody.innerHTML = '';
+  errorList.innerHTML = '';
+
+  parsedEmployees = results;
+
+  // エラー表示
+  if (errors.length > 0) {
+    errorList.classList.remove('hidden');
+    errors.forEach(err => {
+      const div = document.createElement('div');
+      div.textContent = `• ${err}`;
+      errorList.appendChild(div);
+    });
+    executeBtn.disabled = true;
+  } else {
+    errorList.classList.add('hidden');
+  }
+
+  // プレビューテーブル作成
+  if (results.length > 0) {
+    results.forEach(emp => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><strong>${emp.employeeId}</strong></td>
+        <td>${emp.name}</td>
+        <td>${emp.furigana}</td>
+        <td><span class="emp-badge dept-badge-${emp.dept.toLowerCase()}">${emp.dept}</span></td>
+        <td>${emp.joinMonth.slice(0, 4)}/${emp.joinMonth.slice(4)}</td>
+      `;
+      tableBody.appendChild(tr);
+    });
+
+    if (errors.length === 0) {
+      executeBtn.disabled = false;
+    }
+  } else {
+    executeBtn.disabled = true;
+  }
+
+  container.classList.remove('hidden');
+}

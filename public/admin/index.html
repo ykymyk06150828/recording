@@ -18,7 +18,8 @@
         <span class="logo-icon">📊</span>
         <h1>管理者　ダッシュボード</h1>
       </div>
-      <div>
+      <div style="display: flex; gap: 10px;">
+        <button id="open-import-modal-btn" class="btn btn-primary btn-sm">👥 社員追加</button>
         <a href="/" class="btn btn-secondary btn-sm">ユーザー画面へ</a>
       </div>
     </header>
@@ -104,6 +105,59 @@
     <footer class="app-footer">
       <p>&copy; 2026 Video Recording App (Admin). All rights reserved.</p>
     </footer>
+  </div>
+
+  <!-- 社員追加用モーダル -->
+  <div id="import-modal-overlay" class="modal-overlay hidden">
+    <div class="modal-content import-card">
+      <button id="close-import-modal-btn" class="modal-close-btn" title="閉じる">&times;</button>
+      
+      <h3 style="font-size: 20px; font-weight: 700; margin-bottom: 4px; display: flex; align-items: center; gap: 8px;">👥 社員情報の追加</h3>
+      <p class="subtitle" style="margin-bottom: 20px; text-align: left;">CSVファイルをアップロードして社員名簿を追加・更新します。</p>
+
+      <!-- ひな形ダウンロードボタン -->
+      <div style="margin-bottom: 20px; text-align: left;">
+        <a href="/api/employees/template" class="btn btn-secondary btn-sm" id="download-template-btn">
+          📥 ひな形CSVをダウンロード
+        </a>
+      </div>
+
+      <!-- ドラッグ＆ドロップエリア -->
+      <div id="drop-zone" class="drop-zone">
+        <span class="drop-zone-icon">📄</span>
+        <p class="drop-zone-text">ここにCSVファイルをドラッグ＆ドロップするか、クリックしてファイルを選択してください</p>
+        <input type="file" id="csv-file-input" accept=".csv" class="hidden">
+      </div>
+
+      <!-- プレビュー＆エラー表示エリア -->
+      <div id="import-preview-container" class="import-preview-container hidden">
+        <h4>インポート内容の確認</h4>
+        <div id="preview-table-wrapper" class="preview-table-wrapper">
+          <table class="preview-table">
+            <thead>
+              <tr>
+                <th>社員番号</th>
+                <th>氏名</th>
+                <th>ふりがな</th>
+                <th>職種</th>
+                <th>入社時期</th>
+              </tr>
+            </thead>
+            <tbody id="preview-table-body">
+              <!-- 動的に追加されます -->
+            </tbody>
+          </table>
+        </div>
+        <div id="import-error-list" class="import-error-list hidden">
+          <!-- エラーが赤字でリスト表示されます -->
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="execute-import-btn" class="btn btn-primary" disabled>追加を実行する</button>
+        <button id="cancel-import-btn" class="btn btn-secondary">キャンセル</button>
+      </div>
+    </div>
   </div>
 
   <script src="/js/admin.js"></script>

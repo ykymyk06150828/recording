@@ -247,6 +247,71 @@ app.post('/api/videos/bulk-delete', (req, res) => {
   });
 });
 
+// 社員データのひな形CSVダウンロード API
+app.get('/api/employees/template', (req, res) => {
+  const bom = '\ufeff'; // Excelの文字化けを防ぐためのUTF-8 BOM
+  const header = '社員番号,氏名,ふりがな,職種,入社時期\n';
+  const example = '9999,山田　太郎,やまだ　たろう,Java,202604\n9998,佐藤　花子,さとう　はなこ,QA,202604\n';
+  
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', 'attachment; filename="employee_template.csv"');
+  res.send(bom + header + example);
+});
+
+// 社員データ一括インポート API (追加/更新)
+app.post('/api/employees/import', (req, res) => {
+  const { employees } = req.body;
+  if (!Array.isArray(employees)) {
+    return res.status(400).json({ error: '無効なデータ形式です。employees配列が必要です。' });
+  }
+
+  const errors = [];
+  const updated = {};
+
+  employees.forEach((emp, index) => {
+    const { employeeId, name, furigana, dept, joinMonth } = emp;
+    const empIdNum = parseInt(employeeId, 10);
+
+    if (isNaN(empIdNum) || empIdNum < 1 || empIdNum > 9999) {
+      errors.push(`インデックス ${index}: 社員番号が無効です (${employeeId})`);
+      return;
+    }
+    if (!name || typeof name !== 'string') {
+      errors.push(`インデックス ${index}: 氏名が必要です`);
+      return;
+    }
+    const validDepts = ['CL', 'FR', 'Java', 'ML', 'QA'];
+    if (!validDepts.includes(dept)) {
+      errors.push(`インデックス ${index}: 職種が無効です (${dept})`);
+      return;
+    }
+    if (!joinMonth || !/^\d{6}$/.test(joinMonth)) {
+      errors.push(`インデックス ${index}: 入社時期が無効です (${joinMonth})`);
+      return;
+    }
+
+    updated[String(empIdNum)] = { name, furigana, dept, joinMonth };
+  });
+
+  if (errors.length > 0) {
+    return res.status(400).json({ error: 'バリデーションエラーが発生しました', details: errors });
+  }
+
+  // メモリ内のデータベースを更新し、ファイルに書き込む
+  Object.assign(employeesDatabase, updated);
+
+  try {
+    fs.writeFileSync(employeesPath, JSON.stringify(employeesDatabase, null, 2), 'utf8');
+    res.status(200).json({ 
+      message: '社員情報のインポートが完了しました。', 
+      count: Object.keys(updated).length 
+    });
+  } catch (error) {
+    console.error('Failed to save employees.json:', error);
+    res.status(500).json({ error: 'サーバー側での社員情報の保存に失敗しました。' });
+  }
+});
+
 // クライアントエラーログ記録 API
 app.post('/api/client-error', (req, res) => {
   console.error('[CLIENT ERROR]', req.body.error);
